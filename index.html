@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تئوری در یک نگاه | رفتار سلامت و ارتقای سلامت</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React Libraries -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel to transpile JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Persian Font (Vazirmatn) -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn-font@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+
+    <style>
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background-color: #f8fafc;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Background Blobs for Glassmorphism Effect */
+        .bg-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.3;
+            z-index: -1;
+            pointer-events: none;
+        }
+        .blob-maroon {
+            top: -150px;
+            right: -150px;
+            width: 500px;
+            height: 500px;
+            background: #800000;
+        }
+        .blob-gray {
+            bottom: -150px;
+            left: -150px;
+            width: 600px;
+            height: 600px;
+            background: #94a3b8;
+        }
+
+        /* Glassmorphism Classes */
+        .glass {
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.08);
+        }
+        .glass-header {
+            background: rgba(128, 0, 0, 0.12);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+        .glass-sidebar {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-left: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        .glass-active {
+            background: rgba(128, 0, 0, 0.15);
+            border: 1px solid rgba(128, 0, 0, 0.3);
+            color: #800000;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(128, 0, 0, 0.1);
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(128, 0, 0, 0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(128, 0, 0, 0.5); }
+
+        /* Prose Styling for Content */
+        .prose p { margin-bottom: 1rem; line-height: 1.8; color: #334155; text-align: justify; }
+        .prose ul { padding-right: 1.5rem; list-style-type: disc; margin-bottom: 1rem; }
+        .prose li { margin-bottom: 0.6rem; color: #334155; line-height: 1.7; }
+        .prose strong { color: #800000; font-weight: 700; }
+        .prose h4 { font-size: 1.1rem; font-weight: 700; color: #800000; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Mock Data ---
+        const basicConceptsData = [
+          {
+            id: 'hbm',
+            title: 'مدل اعتقاد بهداشتی (Health Belief Model - HBM)',
+            category: 'نظریه‌های سطح فردی/درون‌فردی',
+            icon: 'ph-user',
+            content: `
+              <p>مدل اعتقاد بهداشتی یکی از اولین و شناخته‌شده‌ترین نظریه‌ها در حوزه رفتار سلامت است. این مدل در دهه ۱۹۵۰ توسط گروهی از روانشناسان خدمات بهداشت عمومی ایالات متحده ایجاد شد. هدف آن‌ها توضیح این بود که چرا تعداد کمی از مردم در برنامه‌های پیشگیری و تشخیص بیماری شرکت می‌کردند.</p>
+              <p>این مدل بیان می‌کند که آمادگی فرد برای انجام یک عمل تحت تأثیر شش عامل اصلی است:</p>
+              <ul>
+                <li><strong>حساسیت درک شده (Perceived Susceptibility):</strong> باور فرد در مورد احتمال ابتلا به یک بیماری.</li>
+                <li><strong>شدت درک شده (Perceived Severity):</strong> باور فرد در مورد جدی بودن یک بیماری و عواقب پزشکی و اجتماعی آن.</li>
+                <li><strong>مزایای درک شده (Perceived Benefits):</strong> باور فرد در مورد اثربخشی انجام یک عمل برای کاهش خطر یا شدت بیماری.</li>
+                <li><strong>موانع درک شده (Perceived Barriers):</strong> باور فرد در مورد هزینه‌های مادی، روانی و فیزیکی انجام یک عمل.</li>
+                <li><strong>راهنما برای عمل (Cues to Action):</strong> عواملی که فرد را به انجام عمل ترغیب می‌کنند (مانند علائم فیزیکی، توصیه پزشک یا کمپین‌های رسانه‌ای).</li>
+                <li><strong>خودکارآمدی (Self-Efficacy):</strong> اعتماد فرد به توانایی خود برای انجام موفقیت‌آمیز یک رفتار توصیه شده.</li>
+              </ul>
+              <p><strong>مثال کاربردی:</strong> در کمپین‌های غربالگری فشار خون بالا، افرادی که علائمی ندارند ممکن است توصیه‌های پزشکی را دنبال نکنند. مدل اعتقاد بهداشتی می‌تواند برای توسعه استراتژی‌هایی جهت افزایش پایبندی این افراد مفید باشد. مثلاً، باید به آن‌ها کمک کرد تا حساسیت خود را نسبت به بیماری (حتی بدون علامت) درک کنند، از شدت عواقب آن آگاه شوند، مزایای مصرف دارو را ببینند و موانع انجام این کارها را کم اهمیت بدانند.</p>
+            `,
+            qna: [
+              { question: "هدف اصلی از توسعه مدل اعتقاد بهداشتی چه بود؟", answer: "توضیح اینکه چرا افراد در برنامه‌های پیشگیری و تشخیص بیماری شرکت نمی‌کنند یا می‌کنند." },
+              { question: "تفاوت 'مزایای درک شده' و 'موانع درک شده' در چیست؟", answer: "مزایای درک شده به فواید و اثربخشی رفتار برای کاهش خطر اشاره دارد، در حالی که موانع درک شده به هزینه‌ها، جنبه‌های منفی و چالش‌های انجام آن رفتار مربوط می‌شود." }
+            ],
+            quiz: [
+              {
+                question: "فردی که معتقد است هزینه‌های مالی و زمانی انجام یک رفتار سالم (مانند ورزش منظم) بیشتر از فواید آن است، کدام سازه مدل اعتقاد بهداشتی در او قوی‌تر است؟",
+                options: ["مزایای درک شده", "موانع درک شده", "حساسیت درک شده", "شدت درک شده"],
+                correctAnswer: "موانع درک شده",
+                feedback: {
+                  correct: "آفرین! موانع درک شده به ارزیابی فرد از هزینه‌ها و جنبه‌های منفی انجام یک رفتار اشاره دارد.",
+                  incorrect: "پاسخ نادرست است. باور به اینکه هزینه‌ها و چالش‌های یک رفتار بیشتر از فواید آن است، تعریف دقیق 'موانع درک شده' است."
+                }
+              }
+            ]
+          },
+          {
+            id: 'tpb',
+            title: 'نظریه رفتار برنامه‌ریزی شده (Theory of Planned Behavior - TPB)',
+            category: 'نظریه‌های سطح فردی/درون‌فردی',
+            icon: 'ph-brain',
+            content: `
+              <p>نظریه رفتار برنامه‌ریزی شده (TPB) که توسط آیزن توسعه یافته، بیان می‌کند که مهم‌ترین تعیین‌کننده رفتار، 'نیت رفتاری' (Behavioral Intention) است. نیت رفتاری خود تحت تأثیر سه عامل اصلی است:</p>
+              <ul>
+                <li><strong>نگرش نسبت به رفتار (Attitude):</strong> ارزیابی شخصی فرد از اینکه انجام آن رفتار مثبت است یا منفی.</li>
+                <li><strong>هنجار ذهنی (Subjective Norm):</strong> باورهای فرد در مورد اینکه آیا افراد مهم برای او، رفتار را تأیید یا رد می‌کنند و انگیزه او برای پیروی از نظر آن‌ها.</li>
+                <li><strong>کنترل رفتاری درک شده (Perceived Behavioral Control):</strong> باور فرد در مورد سهولت یا دشواری انجام رفتار خاص. این سازه نشان‌دهنده میزان کنترل فرد بر موانع و منابع موجود است.</li>
+              </ul>
+              <p><strong>مثال کاربردی:</strong> یک اداره بهداشت قصد دارد برنامه غربالگری سرطان دهانه رحم را برای زنان مسن‌تر اجرا کند. با استفاده از TPB، می‌توان باورها، نگرش‌ها و نیات مرتبط را بررسی کرد. مثلاً، نگرش آن‌ها نسبت به آزمایش، اینکه آیا همسر یا فرزندانشان انجام آن را تأیید می‌کنند (هنجار ذهنی)، و اینکه آیا انجام آزمایش را تحت کنترل خود می‌دانند و ترسی از آن ندارند (کنترل رفتاری درک شده).</p>
+            `,
+            qna: [
+              { question: "تفاوت اصلی بین نظریه عمل منطقی (TRA) و نظریه رفتار برنامه‌ریزی شده (TPB) چیست؟", answer: "نظریه TPB سازه 'کنترل رفتاری درک شده' را اضافه می‌کند که برای رفتارهایی که تحت کنترل کامل فرد نیستند، کاربرد دارد." },
+              { question: "هنجار ذهنی به چه عواملی اشاره دارد؟", answer: "به باورهای فرد در مورد تأیید یا عدم تأیید رفتار توسط افراد مهم زندگی‌اش و انگیزه فرد برای پیروی از انتظارات آن‌ها." }
+            ],
+            quiz: [
+              {
+                question: "در نظریه رفتار برنامه‌ریزی شده، کدام عامل به باور فرد در مورد وجود منابع، مهارت‌ها و موانع برای انجام رفتار اشاره دارد؟",
+                options: ["نگرش", "هنجار ذهنی", "کنترل رفتاری درک شده", "نیت رفتاری"],
+                correctAnswer: "کنترل رفتاری درک شده",
+                feedback: {
+                  correct: "بسیار عالی! کنترل رفتاری درک شده به درک فرد از سهولت یا دشواری رفتار و میزان کنترل او بر عوامل تسهیل‌گر یا مانع اشاره دارد.",
+                  incorrect: "پاسخ نادرست است. باور به وجود منابع، مهارت‌ها و موانع، تعریف 'کنترل رفتاری درک شده' است."
+                }
+              }
+            ]
+          },
+          {
+            id: 'soc',
+            title: 'مدل مراحل تغییر (نظریه فرانظری) (Transtheoretical Model - TTM)',
+            category: 'نظریه‌های سطح فردی/درون‌فردی',
+            icon: 'ph-trend-up',
+            content: `
+              <p>مدل مراحل تغییر که توسط پروچاسکا و دی‌کلمنته توسعه یافته، بیان می‌کند که تغییر رفتار یک فرآیند است، نه یک رویداد آنی. افراد هنگام تلاش برای تغییر یک رفتار، از پنج مرحله عبور می‌کنند:</p>
+              <ul>
+                <li><strong>پیش‌تفکر (Precontemplation):</strong> فرد قصدی برای اقدام در شش ماه آینده ندارد و ممکن است از وجود مشکل بی‌اطلاع باشد.</li>
+                <li><strong>تفکر (Contemplation):</strong> فرد قصد دارد در شش ماه آینده اقدام کند، اما هنوز بین مزایا و معایب تغییر مردد است.</li>
+                <li><strong>آمادگی (Preparation):</strong> فرد قصد دارد در سی روز آینده اقدام کند و گام‌های کوچکی در این راستا برداشته است.</li>
+                <li><strong>عمل (Action):</strong> فرد رفتار خود را برای کمتر از شش ماه تغییر داده است.</li>
+                <li><strong>نگهداری (Maintenance):</strong> فرد رفتار جدید را برای بیش از شش ماه حفظ کرده است.</li>
+              </ul>
+              <p>این مدل دایره‌ای است و افراد ممکن است بین مراحل جابجا شوند یا به مراحل قبلی بازگردند (عود یا Relapse).</p>
+              <p><strong>مثال کاربردی:</strong> یک مربی بهداشت در یک شرکت بزرگ قصد دارد برنامه ترک سیگار اجرا کند. با استفاده از مدل مراحل تغییر، او می‌تواند کارکنان سیگاری را بر اساس مرحله تغییرشان شناسایی کند و مداخلات متناسب با هر مرحله را طراحی کند. برای افراد در مرحله پیش‌تفکر، افزایش آگاهی مناسب است، در حالی که برای افراد در مرحله آمادگی، کمک به برنامه‌ریزی عملی برای ترک سیگار مفید خواهد بود.</p>
+            `,
+            qna: [
+              { question: "فرض اصلی مدل مراحل تغییر چیست؟", answer: "تغییر رفتار یک فرآیند تدریجی است، نه یک رویداد آنی، و افراد از مراحل مشخصی عبور می‌کنند." },
+              { question: "تفاوت مرحله 'تفکر' و 'آمادگی' در چیست؟", answer: "در مرحله تفکر، فرد قصد دارد در ۶ ماه آینده اقدام کند اما هنوز مردد است، در حالی که در مرحله آمادگی، فرد قصد دارد در ۳۰ روز آینده اقدام کند و گام‌هایی برداشته است." }
+            ],
+            quiz: [
+              {
+                question: "فردی که به طور جدی به ترک سیگار در ماه آینده فکر می‌کند و حتی تعداد سیگارهای روزانه‌اش را کم کرده و در کلاس‌های ترک سیگار ثبت‌نام کرده است، در کدام مرحله قرار دارد؟",
+                options: ["پیش‌تفکر", "تفکر", "آمادگی", "عمل"],
+                correctAnswer: "آمادگی",
+                feedback: {
+                  correct: "آفرین! برداشتن گام‌های عملی کوچک و قصد اقدام در ۳۰ روز آینده، نشان‌دهنده مرحله 'آمادگی' است.",
+                  incorrect: "پاسخ نادرست است. از آنجا که فرد گام‌هایی برای ترک برداشته و قصد اقدام در ماه آینده را دارد، او در مرحله 'آمادگی' قرار دارد، نه 'تفکر'."
+                }
+              }
+            ]
+          },
+          {
+            id: 'sct',
+            title: 'نظریه شناختی اجتماعی (Social Cognitive Theory - SCT)',
+            category: 'نظریه‌های سطح بین‌فردی',
+            icon: 'ph-users-three',
+            content: `
+              <p>نظریه شناختی اجتماعی (SCT) که توسط آلبرت بندورا توسعه یافته، یک فرآیند پویا و مداوم را توصیف می‌کند که در آن عوامل شخصی، عوامل محیطی، و رفتار انسان بر یکدیگر تأثیر متقابل دارند (جبرگرایی متقابل). این نظریه بر یادگیری مشاهده‌ای و خودکارآمدی تأکید دارد.</p>
+              <p>سازه‌های کلیدی SCT عبارتند از:</p>
+              <ul>
+                <li><strong>جبرگرایی متقابل (Reciprocal Determinism):</strong> تعامل پویا بین شخص، رفتار و محیط.</li>
+                <li><strong>قابلیت رفتاری (Behavioral Capability):</strong> دانش و مهارت لازم برای انجام یک رفتار.</li>
+                <li><strong>انتظارات (Expectations):</strong> نتایجی که فرد از انجام یک عمل پیش‌بینی می‌کند.</li>
+                <li><strong>خودکارآمدی (Self-Efficacy):</strong> اعتماد فرد به توانایی خود برای انجام یک عمل و غلبه بر موانع.</li>
+                <li><strong>یادگیری مشاهده‌ای (الگوبرداری) (Observational Learning):</strong> یادگیری از طریق مشاهده اعمال و نتایج رفتار دیگران.</li>
+                <li><strong>تقویت‌ها (Reinforcements):</strong> پاسخ‌هایی به رفتار فرد که احتمال تکرار آن را افزایش یا کاهش می‌دهد.</li>
+              </ul>
+              <p><strong>مثال کاربردی:</strong> یک دانشگاه برنامه‌ای برای کمک به اعضای هیئت علمی جهت تغییر عادات غذایی طراحی می‌کند. این برنامه مهارت‌های پخت و پز سالم را آموزش می‌دهد (قابلیت رفتاری)، فواید این رفتارها را توضیح می‌دهد (انتظارات)، با تعیین اهداف کوچک خودکارآمدی را افزایش می‌دهد، از اعضای محترم دانشگاه به عنوان الگو استفاده می‌کند (یادگیری مشاهده‌ای)، و با ارائه تشویق‌ها، رفتار را تقویت می‌کند.</p>
+            `,
+            qna: [
+              { question: "جبرگرایی متقابل در SCT به چه معناست؟", answer: "تعامل پویا بین عوامل شخصی (شناخت)، عوامل محیطی و رفتار انسان که هر یک بر دیگری تأثیر می‌گذارند." },
+              { question: "تفاوت 'انتظارات' و 'خودکارآمدی' در چیست؟", answer: "انتظارات به نتایج مورد انتظار از انجام رفتار اشاره دارد (اگر انجام دهم چه می‌شود؟)، در حالی که خودکارآمدی به باور فرد در مورد توانایی خود برای انجام آن رفتار مربوط است (آیا می‌توانم انجام دهم؟)." }
+            ],
+            quiz: [
+              {
+                question: "کودکی که با دیدن والدین خود که به طور منظم مسواک می‌زنند، یاد می‌گیرد که مسواک زدن مهم است و شروع به تقلید از آن‌ها می‌کند، کدام سازه SCT را نشان می‌دهد؟",
+                options: ["خودکارآمدی", "انتظارات", "یادگیری مشاهده‌ای (الگوبرداری)", "تقویت‌ها"],
+                correctAnswer: "یادگیری مشاهده‌ای (الگوبرداری)",
+                feedback: {
+                  correct: "بسیار عالی! یادگیری از طریق مشاهده رفتار دیگران و تقلید از آن‌ها، تعریف دقیق 'یادگیری مشاهده‌ای' است.",
+                  incorrect: "پاسخ نادرست است. مشاهده رفتار والدین و تقلید از آن‌ها، نشان‌دهنده سازه 'یادگیری مشاهده‌ای (الگوبرداری)' است."
+                }
+              }
+            ]
+          },
+          {
+            id: 'sem',
+            title: 'مدل اکولوژیک اجتماعی (Social Ecological Model - SEM)',
+            category: 'مدل‌های جامع و چندسطحی',
+            icon: 'ph-globe-hemisphere-west',
+            content: `
+              <p>مدل اکولوژیک اجتماعی (SEM) یک چارچوب مفهومی است که بر تعامل پویا و متقابل بین فرد و محیط او تأکید دارد. این مدل به رسمیت می‌شناسد که رفتار سلامت تنها تحت تأثیر عوامل فردی نیست، بلکه توسط عوامل بین‌فردی، سازمانی، جامعه و سیاست‌های عمومی شکل می‌گیرد.</p>
+              <ul>
+                <li><strong>سطح فردی (Intrapersonal):</strong> ویژگی‌های فردی مانند دانش، نگرش، مهارت‌ها و خودکارآمدی.</li>
+                <li><strong>سطح بین‌فردی (Interpersonal):</strong> روابط رسمی و غیررسمی با خانواده، دوستان و همکاران که حمایت اجتماعی یا هنجارها را ارائه می‌دهند.</li>
+                <li><strong>سطح سازمانی (Organizational):</strong> سازمان‌ها یا نهادهایی که قوانین، مقررات و منابعی دارند که رفتار را محدود یا تسهیل می‌کنند (مانند محیط کار یا مدارس).</li>
+                <li><strong>سطح جامعه (Community):</strong> روابط بین سازمان‌ها، فرهنگ‌ها و گروه‌های اجتماعی که هویت مشترک ایجاد می‌کنند.</li>
+                <li><strong>سطح سیاست‌گذاری عمومی (Public Policy):</strong> قوانین محلی، استانی و ملی که رفتارها را به سطح کلان هدایت یا محدود می‌کنند.</li>
+              </ul>
+              <p><strong>مثال کاربردی:</strong> برای افزایش فعالیت بدنی در یک شهر، مداخله در سطح فردی ممکن است آموزش فواید ورزش باشد. در سطح بین‌فردی، ایجاد گروه‌های پیاده‌روی خانوادگی. در سطح سازمانی، ارائه زمان ورزش به کارکنان. در سطح جامعه، ایجاد مسیرهای دوچرخه‌سواری ایمن. و در سطح سیاست‌گذاری، تخصیص بودجه شهرداری برای پارک‌ها.</p>
+            `,
+            qna: [
+              { question: "چرا مدل اکولوژیک اجتماعی برای مداخلات سلامت مهم است؟", answer: "زیرا به جای تمرکز صرف بر فرد، به تأثیر عوامل محیطی، اجتماعی و ساختاری بر رفتار سلامت توجه می‌کند و مداخلات چندسطحی را ممکن می‌سازد." },
+              { question: "پنج سطح اصلی مدل اکولوژیک اجتماعی کدامند؟", answer: "فردی، بین‌فردی، سازمانی، جامعه و سیاست‌گذاری عمومی." }
+            ],
+            quiz: [
+              {
+                question: "اگر شهرداری یک شهر قوانینی را تصویب کند که تمام رستوران‌ها باید اطلاعات کالری را در منوی خود درج کنند، این مداخله در کدام سطح مدل اکولوژیک اجتماعی قرار می‌گیرد؟",
+                options: ["سطح فردی", "سطح سازمانی", "سطح جامعه", "سطح سیاست‌گذاری عمومی"],
+                correctAnswer: "سطح سیاست‌گذاری عمومی",
+                feedback: {
+                  correct: "آفرین! قوانین و مقررات محلی یا ملی که رفتارها را در سطح کلان هدایت می‌کنند، در سطح سیاست‌گذاری عمومی قرار می‌گیرند.",
+                  incorrect: "پاسخ نادرست است. تصویب قوانین و مقررات توسط نهادهای حکومتی مانند شهرداری، مربوط به سطح سیاست‌گذاری عمومی است که رفتارها را در سطح کلان هدایت یا محدود می‌کند."
+                }
+              }
+            ]
+          },
+          {
+            id: 'precede_proceed',
+            title: 'مدل برنامه‌ریزی PRECEDE-PROCEED',
+            category: 'مدل‌های برنامه‌ریزی و ارزیابی',
+            icon: 'ph-flow-arrow',
+            content: `
+              <p>مدل PRECEDE-PROCEED یکی از جامع‌ترین و پرکاربردترین مدل‌ها برای برنامه‌ریزی، اجرا و ارزیابی برنامه‌های ارتقای سلامت و آموزش بهداشت است. این مدل توسط لارنس گرین و مارشال کرویتزر توسعه یافته است.</p>
+              <p>این مدل از دو بخش اصلی تشکیل شده است:</p>
+              <ul>
+                <li><strong>فازهای PRECEDE (فازهای ارزیابی):</strong> شامل تشخیص اجتماعی، اپیدمیولوژیک، رفتاری و محیطی، آموزشی و اکولوژیک، و اداری و سیاست‌گذاری است. این فازها به برنامه‌ریزان کمک می‌کنند تا ماهیت مشکل و عوامل تعیین‌کننده آن را شناسایی کنند.</li>
+                <li><strong>فازهای PROCEED (فازهای اجرا و ارزیابی):</strong> شامل اجرای مداخله و ارزیابی‌های فرآیندی، تأثیری و پیامدی است. این فازها بر پیاده‌سازی برنامه و سنجش اثربخشی آن تمرکز دارند.</li>
+              </ul>
+              <p><strong>مثال کاربردی:</strong> برای طراحی یک برنامه کاهش چاقی در مدارس، ابتدا با استفاده از فازهای PRECEDE، نیازهای دانش‌آموزان (اجتماعی)، شیوع چاقی (اپیدمیولوژیک)، عادات غذایی و تحرک (رفتاری)، و عوامل مستعدکننده، تقویت‌کننده و توانمندساز (آموزشی) بررسی می‌شود. سپس مداخله طراحی و اجرا شده و در فازهای PROCEED، میزان پایبندی به برنامه (فرآیندی)، تغییر دانش و نگرش (تأثیری) و در نهایت کاهش BMI (پیامدی) ارزیابی می‌گردد.</p>
+            `,
+            qna: [
+              { question: "تفاوت اصلی فازهای PRECEDE و PROCEED در چیست؟", answer: "PRECEDE بر فازهای ارزیابی و برنامه‌ریزی (تشخیص مشکل) تمرکز دارد، در حالی که PROCEED بر اجرای مداخله و ارزیابی نتایج آن متمرکز است." },
+              { question: "عوامل مستعدکننده، تقویت‌کننده و توانمندساز در کدام فاز بررسی می‌شوند؟", answer: "در فاز تشخیص آموزشی و اکولوژیک از مدل PRECEDE." }
+            ],
+            quiz: [
+              {
+                question: "در مدل PRECEDE-PROCEED، ارزیابی تغییرات در 'دانش و نگرش' شرکت‌کنندگان پس از اجرای مداخله، جزو کدام نوع ارزیابی است؟",
+                options: ["ارزیابی پیامدی", "ارزیابی تأثیری", "ارزیابی فرآیندی", "ارزیابی تشخیصی"],
+                correctAnswer: "ارزیابی تأثیری",
+                feedback: {
+                  correct: "بسیار عالی! ارزیابی تأثیری (Impact Evaluation) به تغییرات کوتاه‌مدت یا میان‌مدت مانند دانش، نگرش، مهارت و رفتار اشاره دارد.",
+                  incorrect: "پاسخ نادرست است. تغییرات در دانش و نگرش، که نتایج کوتاه‌مدت یا میان‌مدت مداخله هستند، در ارزیابی تأثیری (Impact Evaluation) سنجیده می‌شوند. ارزیابی پیامدی به تغییرات نهایی سلامت و کیفیت زندگی می‌پردازد."
+                }
+              }
+            ]
+          }
+        ];
+
+        const terminologyData = [
+            { id: 'awareness', term: 'آگاهی (Awareness)', definition: 'دانش و درک اولیه فرد نسبت به یک موضوع، خطر یا مسئله سلامت.', category: 'مفاهیم عمومی' },
+            { id: 'attitude', term: 'نگرش (Attitude)', definition: 'ارزیابی مثبت یا منفی فرد نسبت به یک رفتار، شیء یا موضوع خاص که بر نیت رفتاری تأثیر می‌گذارد.', category: 'نظریه رفتار برنامه‌ریزی شده' },
+            { id: 'self_efficacy', term: 'خودکارآمدی (Self-Efficacy)', definition: 'باور و اطمینان فرد به توانایی‌های خود برای سازماندهی و اجرای موفقیت‌آمیز یک رفتار خاص در موقعیت‌های چالش‌برانگیز.', category: 'نظریه شناختی اجتماعی / مدل اعتقاد بهداشتی' },
+            { id: 'perceived_susceptibility', term: 'حساسیت درک شده (Perceived Susceptibility)', definition: 'باور فرد در مورد احتمال شخصی ابتلا به یک بیماری یا وضعیت خاص.', category: 'مدل اعتقاد بهداشتی' },
+            { id: 'subjective_norm', term: 'هنجار ذهنی (Subjective Norm)', definition: 'ادراک فرد از فشارهای اجتماعی (از سوی افراد مهم زندگی‌اش) برای انجام یا عدم انجام یک رفتار خاص.', category: 'نظریه رفتار برنامه‌ریزی شده' },
+            { id: 'reciprocal_determinism', term: 'جبرگرایی متقابل (Reciprocal Determinism)', definition: 'فرضیه‌ای در نظریه شناختی اجتماعی که بیان می‌کند رفتار، عوامل شخصی و محیطی همگی به عنوان تعیین‌کننده‌های متقابل بر یکدیگر تأثیر می‌گذارند.', category: 'نظریه شناختی اجتماعی' },
+            { id: 'cues_to_action', term: 'راهنماهای عمل (Cues to Action)', definition: 'محرک‌های داخلی یا خارجی که فرد را به انجام یک رفتار سلامت ترغیب می‌کنند (مانند علائم بیماری یا توصیه پزشک).', category: 'مدل اعتقاد بهداشتی' },
+            { id: 'health_promotion', term: 'ارتقای سلامت (Health Promotion)', definition: 'فرآیند توانمندسازی افراد و جوامع برای کنترل تعیین‌کننده‌های سلامت و بهبود آن.', category: 'مفاهیم عمومی' },
+        ];
+
+        const interactiveExercisesData = [
+            {
+                id: 'hbm_scenario',
+                title: 'سناریوی مدل اعتقاد بهداشتی: استفاده از کرم ضد آفتاب',
+                type: 'scenario_quiz',
+                description: 'سارا ۲۵ ساله به ندرت از کرم ضد آفتاب استفاده می‌کند، حتی وقتی برای مدت طولانی زیر نور مستقیم خورشید در ساحل است. او معتقد است کرم‌های ضد آفتاب چرب و ناراحت‌کننده هستند و بوی بدی دارند. با توجه به سازه‌های مدل اعتقاد بهداشتی، به سوالات زیر پاسخ دهید.',
+                questions: [
+                    {
+                        question: "سارا فکر می‌کند که پوست او به راحتی نمی‌سوزد و احتمال کمی دارد که در آینده به سرطان پوست مبتلا شود. این باور به کدام سازه HBM اشاره دارد؟",
+                        options: ["شدت درک شده", "حساسیت درک شده", "مزایای درک شده", "موانع درک شده"],
+                        correctAnswer: "حساسیت درک شده",
+                        feedback: {
+                            correct: "آفرین! حساسیت درک شده به باور فرد در مورد احتمال ابتلا به یک بیماری اشاره دارد. سارا احتمال ابتلا به سرطان پوست را کم می‌داند.",
+                            incorrect: "پاسخ نادرست است. باور در مورد 'احتمال' ابتلا به بیماری، تعریف دقیق 'حساسیت درک شده' است."
+                        }
+                    },
+                    {
+                        question: "اگر یک کمپین بهداشتی بر عواقب جدی سرطان پوست مانند جراحی‌های سنگین و تغییر ظاهر صورت تأکید کند، کدام سازه HBM را هدف قرار داده است؟",
+                        options: ["خودکارآمدی", "موانع درک شده", "مزایای درک شده", "شدت درک شده"],
+                        correctAnswer: "شدت درک شده",
+                        feedback: {
+                            correct: "بسیار عالی! شدت درک شده به باور فرد در مورد جدی بودن یک بیماری و عواقب پزشکی و اجتماعی آن اشاره دارد.",
+                            incorrect: "پاسخ نادرست است. تأکید بر عواقب جدی و پیامدهای بیماری (مانند جراحی)، مربوط به سازه 'شدت درک شده' است."
+                        }
+                    },
+                    {
+                        question: "سارا معتقد است کرم‌های ضد آفتاب چرب هستند، بوی بدی دارند و استفاده از آن‌ها ناراحت‌کننده است. این باورها نشان‌دهنده کدام سازه در مدل اعتقاد بهداشتی هستند؟",
+                        options: ["حساسیت درک شده", "موانع درک شده", "راهنمای عمل", "خودکارآمدی"],
+                        correctAnswer: "موانع درک شده",
+                        feedback: {
+                            correct: "صحیح است! موانع درک شده به ارزیابی فرد از هزینه‌های مادی، روانی یا فیزیکی انجام یک رفتار (مانند احساس چربی یا بوی بد کرم) اشاره دارد.",
+                            incorrect: "پاسخ نادرست است. باور به اینکه یک رفتار دارای جنبه‌های منفی، ناراحت‌کننده یا پرهزینه است، 'موانع درک شده' نامیده می‌شود."
+                        }
+                    }
+                ]
+            },
+            {
+                id: 'tpb_scenario',
+                title: 'سناریوی نظریه رفتار برنامه‌ریزی شده: ترک سیگار',
+                type: 'scenario_quiz',
+                description: 'علی ۴۰ ساله سیگاری است و قصد دارد سیگار را ترک کند. همسر و پزشک او به شدت از این تصمیم حمایت می‌کنند، اما علی معتقد است که استرس کاری او آنقدر زیاد است که بدون سیگار قادر به تحمل آن نخواهد بود و احتمالاً دوباره شروع می‌کند.',
+                questions: [
+                    {
+                        question: "حمایت شدید همسر و پزشک از تصمیم علی برای ترک سیگار، کدام سازه TPB را تقویت می‌کند؟",
+                        options: ["نگرش نسبت به رفتار", "هنجار ذهنی", "کنترل رفتاری درک شده", "نیت رفتاری"],
+                        correctAnswer: "هنجار ذهنی",
+                        feedback: {
+                            correct: "آفرین! هنجار ذهنی به باورهای فرد در مورد اینکه آیا افراد مهم زندگی‌اش رفتار را تأیید می‌کنند یا خیر، اشاره دارد.",
+                            incorrect: "پاسخ نادرست است. حمایت و تأیید افراد مهم زندگی (همسر و پزشک)، مستقیماً 'هنجار ذهنی' فرد را تقویت می‌کند."
+                        }
+                    },
+                    {
+                        question: "باور علی به اینکه استرس کاری‌اش آنقدر زیاد است که بدون سیگار قادر به تحمل آن نخواهد بود، نشان‌دهنده ضعف در کدام سازه TPB است؟",
+                        options: ["نگرش", "هنجار ذهنی", "کنترل رفتاری درک شده", "نیت رفتاری"],
+                        correctAnswer: "کنترل رفتاری درک شده",
+                        feedback: {
+                            correct: "بسیار عالی! کنترل رفتاری درک شده به باور فرد در مورد سهولت یا دشواری انجام رفتار و میزان کنترل او بر موانع اشاره دارد.",
+                            incorrect: "پاسخ نادرست است. احساس عدم توانایی در غلبه بر موانع (استرس کاری)، نشان‌دهنده پایین بودن 'کنترل رفتاری درک شده' است."
+                        }
+                    }
+                ]
+            }
+        ];
+
+        const resourcesData = [
+            { id: 'pubreado_castbox', title: 'پادکست Pubreado در Castbox', type: 'podcast', link: 'https://castbox.fm/ch/6592193', description: 'مجموعه‌ای از پادکست‌های علمی در حوزه سلامت و رفتار سلامت.' },
+            { id: 'theory_pdf', title: 'دانلود کتاب نظریه در یک نگاه (PDF)', type: 'document', link: 'https://cancercontrol.cancer.gov/sites/default/files/2020-06/theory.pdf', description: 'منبع اصلی بسیاری از مفاهیم نظری در این اپلیکیشن. برای دانلود کلیک کنید.' },
+            {
+                id: 'glanz_book',
+                title: 'کتاب رفتار سلامت: نظریه، تحقیق و عمل (ویراست گلنز)',
+                type: 'book',
+                link: 'https://books.google.com/books?hl=en&lr=&id=0j4LCgAAQBAJ&oi=fnd&pg=PR11&dq=glanz&ots=w46pdltush&sig=Ln2wu1P8tqMMoJFdacF3DKxIny8#v=onepage&q=glanz&f=false',
+                description: 'منبع مرجع و آکادمیک برای نظریه‌های رفتار سلامت. این کتاب یکی از معتبرترین منابع درسی در سطح جهانی برای دانشجویان و پژوهشگران ارتقای سلامت است.'
+            }
+        ];
+
+        // --- Components ---
+        const Header = ({ appName, onToggleSidebar }) => (
+          <header className="glass-header text-[#800000] p-4 flex justify-between items-center sticky top-0 z-50">
+            <div className="flex items-center">
+              <button onClick={onToggleSidebar} className="md:hidden mr-3 text-[#800000]">
+                <i className="ph-bold ph-list text-2xl"></i>
+              </button>
+              <i className="ph-bold ph-atom text-3xl ml-3 text-[#800000]"></i>
+              <h1 className="text-xl font-bold text-[#800000]">{appName}</h1>
+            </div>
+            <div className="flex items-center gap-4">
+              <button className="hover:text-[#600000] transition-colors" title="نشانه‌گذاری‌ها">
+                <i className="ph-bold ph-bookmark-simple text-xl"></i>
+              </button>
+              <button className="hover:text-[#600000] transition-colors" title="یادداشت‌ها">
+                <i className="ph-bold ph-pencil-simple text-xl"></i>
+              </button>
+              <button className="hover:text-[#600000] transition-colors" title="تنظیمات">
+                <i className="ph-bold ph-gear-six text-xl"></i>
+              </button>
+            </div>
+          </header>
+        );
+
+        const Sidebar = ({ activeSection, setActiveSection, isSidebarOpen, setIsSidebarOpen }) => {
+          const menuItems = [
+            { id: 'concepts', label: 'نظریه‌های رفتار سلامت', icon: 'ph-brain' },
+            { id: 'exercises', label: 'سناریوها و تمرینات', icon: 'ph-exam' },
+            { id: 'terminology', label: 'واژه‌نامه تخصصی', icon: 'ph-book-bookmark' },
+            { id: 'resources', label: 'منابع و مراجع', icon: 'ph-books' },
+          ];
+
+          return (
+            <aside className={`glass-sidebar text-[#800000] w-72 space-y-4 p-5 transform ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 transition-transform duration-300 ease-in-out fixed md:sticky top-0 md:top-[68px] right-0 h-screen md:h-[calc(100vh-68px)] overflow-y-auto z-40 md:z-30`}>
+              <nav>
+                <ul>
+                  {menuItems.map(item => (
+                    <li key={item.id} className="mb-3">
+                      <button
+                        onClick={() => {
+                          setActiveSection(item.id);
+                          if (window.innerWidth < 768) setIsSidebarOpen(false);
+                        }}
+                        className={`w-full flex items-center p-3 rounded-xl transition-all duration-200 text-right ${activeSection === item.id ? 'glass-active' : 'hover:bg-white/40 text-slate-700'}`}
+                      >
+                        <i className={`ph-bold ${item.icon} text-xl ml-3`}></i>
+                        <span className="font-medium">{item.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <div className="mt-auto pt-8 px-2 text-center text-xs text-slate-500">
+                <div className="w-full h-px bg-slate-300/50 mb-4"></div>
+                <p className="font-bold text-[#800000] text-sm">دکتر فاطمه زارعی</p>
+                <p className="mt-1">دانشیار دانشکده علوم پزشکی</p>
+                <p>دانشگاه تربیت مدرس</p>
+              </div>
+            </aside>
+          );
+        };
+
+        const AccordionItem = ({ title, category, icon, children, isOpen, onClick }) => (
+          <div className="glass rounded-2xl mb-4 overflow-hidden transition-all hover:shadow-lg border border-white/40">
+            <button
+              onClick={onClick}
+              className="w-full flex justify-between items-center p-5 bg-white/30 hover:bg-white/50 transition-colors focus:outline-none text-right"
+            >
+              <div className="flex items-center">
+                <div className="bg-[#800000]/10 p-2 rounded-lg ml-4">
+                    <i className={`ph-bold ${icon} text-2xl text-[#800000]`}></i>
+                </div>
+                <div>
+                    <h3 className="text-lg font-bold text-[#800000]">{title}</h3>
+                    <p className="text-xs text-slate-500 mt-1">{category}</p>
+                </div>
+              </div>
+              <i className={`ph-bold ${isOpen ? 'ph-caret-up' : 'ph-caret-down'} text-xl text-slate-500 transition-transform`}></i>
+            </button>
+            {isOpen && (
+              <div className="p-5 bg-white/20 border-t border-white/40">
+                {children}
+              </div>
+            )}
+          </div>
+        );
+
+        const QnACard = ({ qnaItem }) => (
+            <div className="bg-[#800000]/5 p-4 my-3 border-r-4 border-[#800000] rounded-xl">
+                <p className="font-bold text-[#800000] flex items-start text-sm">
+                    <i className="ph-bold ph-question text-lg ml-2 flex-shrink-0 mt-0.5"></i>
+                    {qnaItem.question}
+                </p>
+                <p className="text-slate-700 mt-2 mr-7 text-sm leading-relaxed">{qnaItem.answer}</p>
+            </div>
+        );
+
+        const QuizCard = ({ quizItem }) => {
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [showFeedback, setShowFeedback] = useState(false);
+
+            const handleOptionSelect = (option) => {
+                setSelectedOption(option);
+                setShowFeedback(true);
+            };
+
+            const isCorrect = selectedOption === quizItem.correctAnswer;
+
+            return (
+                <div className="glass p-5 my-4 border-r-4 border-[#800000] rounded-xl">
+                    <p className="font-bold text-slate-800 text-lg mb-3 flex items-start">
+                        <i className="ph-bold ph-question text-[#800000] ml-2 mt-1"></i>
+                        {quizItem.question}
+                    </p>
+                    <div className="space-y-2 mb-3">
+                        {quizItem.options.map(option => {
+                            let btnClass = "w-full text-right p-3 rounded-lg border transition-all duration-200 flex items-center justify-between ";
+                            if (showFeedback) {
+                                if (option === quizItem.correctAnswer) {
+                                    btnClass += "bg-green-100 border-green-400 text-green-800 font-semibold";
+                                } else if (option === selectedOption && !isCorrect) {
+                                    btnClass += "bg-red-100 border-red-400 text-red-800";
+                                } else {
+                                    btnClass += "bg-white/50 border-slate-200 text-slate-500 opacity-60";
+                                }
+                            } else {
+                                btnClass += "bg-white/60 border-slate-200 hover:bg-white hover:border-[#800000] hover:shadow-sm text-slate-700";
+                            }
+
+                            return (
+                                <button
+                                    key={option}
+                                    onClick={() => handleOptionSelect(option)}
+                                    disabled={showFeedback}
+                                    className={btnClass}
+                                >
+                                    <span>{option}</span>
+                                    {showFeedback && option === quizItem.correctAnswer && <i className="ph-bold ph-check-circle text-green-600"></i>}
+                                    {showFeedback && option === selectedOption && !isCorrect && <i className="ph-bold ph-x-circle text-red-600"></i>}
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {showFeedback && (
+                        <div className={`p-4 rounded-lg mt-3 ${isCorrect ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                            <p className={`font-bold mb-1 flex items-center ${isCorrect ? 'text-green-800' : 'text-red-800'}`}>
+                                {isCorrect ? <><i className="ph-bold ph-trophy ml-2"></i> آفرین! پاسخ صحیح است.</> : <><i className="ph-bold ph-warning-circle ml-2"></i> پاسخ نادرست.</>}
+                            </p>
+                            <p className="text-slate-700 text-sm leading-relaxed">
+                                {isCorrect ? quizItem.feedback.correct : quizItem.feedback.incorrect}
+                            </p>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const BasicConcepts = () => {
+          const [openAccordion, setOpenAccordion] = useState(basicConceptsData.length > 0 ? basicConceptsData[0].id : null);
+
+          const toggleAccordion = (id) => {
+            setOpenAccordion(openAccordion === id ? null : id);
+          };
+          
+          const groupedConcepts = useMemo(() => {
+            return basicConceptsData.reduce((acc, concept) => {
+              const category = concept.category || 'سایر مفاهیم';
+              if (!acc[category]) {
+                acc[category] = [];
+              }
+              acc[category].push(concept);
+              return acc;
+            }, {});
+          }, []);
+
+          const getCategoryIcon = (category) => {
+            switch (category) {
+                case 'نظریه‌های سطح فردی/درون‌فردی': return 'ph-user';
+                case 'نظریه‌های سطح بین‌فردی': return 'ph-users-three';
+                case 'مدل‌های جامع و چندسطحی': return 'ph-globe-hemisphere-west';
+                case 'مدل‌های برنامه‌ریزی و ارزیابی': return 'ph-flow-arrow';
+                default: return 'ph-book-open';
+            }
+          };
+
+          return (
+            <div className="glass p-6 md:p-8 rounded-2xl shadow-lg">
+              <h2 className="text-2xl md:text-3xl font-bold text-[#800000] mb-6 text-center md:text-right flex items-center justify-center md:justify-start">
+                <i className="ph-bold ph-brain ml-3"></i>
+                آموزش مفاهیم و نظریه‌های پایه رفتار سلامت
+              </h2>
+              
+              {Object.entries(groupedConcepts).map(([category, concepts]) => {
+                  const categoryIcon = getCategoryIcon(category);
+                  return (
+                    <div key={category} className="mb-8">
+                      <h3 className="text-xl font-semibold text-slate-700 mb-4 pb-2 border-b-2 border-[#800000]/20 flex items-center">
+                        <i className={`ph-bold ${categoryIcon} ml-2 text-[#800000]`}></i>
+                        {category}
+                      </h3>
+                      {concepts.map(concept => (
+                        <AccordionItem
+                          key={concept.id}
+                          title={concept.title}
+                          category={concept.category}
+                          icon={concept.icon || 'ph-book-open'}
+                          isOpen={openAccordion === concept.id}
+                          onClick={() => toggleAccordion(concept.id)}
+                        >
+                          <div className="prose max-w-none" dangerouslySetInnerHTML={{ __html: concept.content }} />
+                          {concept.qna && concept.qna.length > 0 && (
+                            <div className="mt-6">
+                              <h4 className="text-md font-semibold text-[#800000] mb-2 border-b border-slate-200 pb-1 flex items-center">
+                                <i className="ph-bold ph-chat-circle-text ml-2"></i>
+                                پرسش و پاسخ مفهومی:
+                              </h4>
+                              {concept.qna.map((item, index) => (
+                                <QnACard key={index} qnaItem={item} />
+                              ))}
+                            </div>
+                          )}
+                          {concept.quiz && concept.quiz.length > 0 && (
+                               <div className="mt-6">
+                                <h4 className="text-md font-semibold text-[#800000] mb-2 border-b border-slate-200 pb-1 flex items-center">
+                                  <i className="ph-bold ph-exam ml-2"></i>
+                                  آزمون کوتاه:
+                                </h4>
+                                {concept.quiz.map((item, index) => (
+                                  <QuizCard key={index} quizItem={item} />
+                                ))}
+                              </div>
+                          )}
+                        </AccordionItem>
+                      ))}
+                    </div>
+                  );
+              })}
+            </div>
+          );
+        };
+
+        const InteractiveExercises = () => {
+            const [activeExercise, setActiveExercise] = useState(interactiveExercisesData[0]?.id || null);
+
+            return (
+                <div className="glass p-6 md:p-8 rounded-2xl shadow-lg">
+                    <h2 className="text-2xl md:text-3xl font-bold text-[#800000] mb-6 text-center md:text-right flex items-center justify-center md:justify-start">
+                        <i className="ph-bold ph-exam ml-3"></i>
+                        سناریوها و تمرینات تعاملی
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                        {interactiveExercisesData.map(ex => (
+                            <button
+                                key={ex.id}
+                                onClick={() => setActiveExercise(ex.id)}
+                                className={`p-4 rounded-xl text-right transition-all ${activeExercise === ex.id ? 'glass-active shadow-lg scale-105' : 'glass hover:bg-white/60 text-slate-700'}`}
+                            >
+                                <h3 className="font-bold flex items-center">
+                                    <i className="ph-bold ph-case ml-2"></i>
+                                    {ex.title}
+                                </h3>
+                            </button>
+                        ))}
+                    </div>
+
+                    {activeExercise && (() => {
+                        const exercise = interactiveExercisesData.find(e => e.id === activeExercise);
+                        return (
+                            <div className="mt-6">
+                                <p className="text-slate-600 mb-4 bg-white/40 p-4 rounded-lg border-r-4 border-[#800000] flex items-start">
+                                    <i className="ph-bold ph-info ml-2 text-[#800000] mt-1 flex-shrink-0"></i>
+                                    <span>{exercise.description}</span>
+                                </p>
+                                {exercise.questions.map((q, idx) => (
+                                    <QuizCard key={idx} quizItem={q} />
+                                ))}
+                            </div>
+                        );
+                    })()}
+                </div>
+            );
+        };
+
+        const Terminology = () => {
+          const [searchTerm, setSearchTerm] = useState('');
+          const [selectedCategory, setSelectedCategory] = useState('all');
+
+          const categories = useMemo(() => {
+            const uniqueCategories = [...new Set(terminologyData.map(item => item.category || 'سایر دسته‌بندی‌ها'))];
+            return ['all', ...uniqueCategories.sort((a,b) => a.localeCompare(b, 'fa'))];
+          }, []);
+
+          const filteredTerms = useMemo(() => {
+            return terminologyData.filter(item =>
+              (item.term.toLowerCase().includes(searchTerm.toLowerCase()) || item.definition.toLowerCase().includes(searchTerm.toLowerCase())) &&
+              (selectedCategory === 'all' || (item.category || 'سایر دسته‌بندی‌ها') === selectedCategory)
+            ).sort((a,b) => a.term.localeCompare(b.term, 'fa'));
+          }, [searchTerm, selectedCategory]);
+
+          return (
+            <div className="glass p-6 md:p-8 rounded-2xl shadow-lg">
+              <h2 className="text-2xl md:text-3xl font-bold text-[#800000] mb-6 text-center md:text-right flex items-center justify-center md:justify-start">
+                <i className="ph-bold ph-book-bookmark ml-3"></i>
+                واژه‌نامه تخصصی ارتقای سلامت
+              </h2>
+              <div className="mb-6 flex flex-col sm:flex-row gap-4">
+                <div className="relative flex-grow">
+                  <input
+                    type="text"
+                    placeholder="جستجوی واژه یا تعریف..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full p-3 pr-10 bg-white/60 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#800000] focus:border-transparent shadow-sm text-slate-800 placeholder-slate-400"
+                  />
+                  <i className="ph-bold ph-magnifying-glass absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                </div>
+                <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="p-3 bg-white/60 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#800000] shadow-sm text-slate-800"
+                >
+                    {categories.map(category => (
+                        <option key={category} value={category}>
+                            {category === 'all' ? 'همه دسته‌بندی‌ها' : category}
+                        </option>
+                    ))}
+                </select>
+              </div>
+
+              {filteredTerms.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {filteredTerms.map(item => (
+                    <div key={item.id} className="glass p-4 rounded-xl hover:shadow-md transition-all border-r-4 border-[#800000]">
+                      <h3 className="text-lg font-bold text-[#800000] flex items-center">
+                        <i className="ph-bold ph-translate ml-2"></i>
+                        {item.term}
+                      </h3>
+                      <p className="text-slate-700 mt-2 leading-relaxed text-sm">{item.definition}</p>
+                      <span className="inline-block mt-3 text-xs font-semibold bg-[#800000]/10 text-[#800000] px-2 py-1 rounded-full">
+                        {item.category}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-slate-500 text-center py-8">هیچ واژه‌ای با معیارهای جستجوی شما یافت نشد.</p>
+              )}
+            </div>
+          );
+        };
+
+        const Resources = () => (
+          <div className="glass p-6 md:p-8 rounded-2xl shadow-lg">
+            <h2 className="text-2xl md:text-3xl font-bold text-[#800000] mb-6 text-center md:text-right flex items-center justify-center md:justify-start">
+              <i className="ph-bold ph-books ml-3"></i>
+              منابع، مراجع و مطالعه بیشتر
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {resourcesData.map(resource => (
+                <div key={resource.id} className="glass p-5 rounded-xl hover:shadow-lg transition-all flex flex-col">
+                  <h3 className="text-lg font-bold text-[#800000] flex items-center mb-2">
+                    {resource.type === 'podcast' && <i className="ph-bold ph-microphone-stage ml-2"></i>}
+                    {resource.type === 'document' && <i className="ph-bold ph-file-pdf ml-2"></i>}
+                    {resource.type === 'book' && <i className="ph-bold ph-book-open-text ml-2"></i>}
+                    {resource.title}
+                  </h3>
+                  <p className="text-slate-700 text-sm leading-relaxed mb-4 flex-grow">{resource.description}</p>
+                  <a
+                    href={resource.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center bg-[#800000] hover:bg-[#600000] text-white font-semibold py-2 px-4 rounded-lg transition-colors shadow-md"
+                  >
+                    {resource.type === 'book' ? 'مشاهده در گوگل بوکز' : 'دسترسی به منبع'}
+                    <i className="ph-bold ph-arrow-square-out mr-2"></i>
+                  </a>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+
+        const Footer = () => (
+          <footer className="glass mt-8 p-8 text-center border-t border-white/40">
+            <div className="flex flex-col items-center space-y-3">
+                <div className="bg-[#800000]/10 p-3 rounded-full mb-2">
+                    <i className="ph-bold ph-user-circle-gear text-[#800000] text-3xl"></i>
+                </div>
+                <p className="text-slate-800 font-bold text-xl">
+                    طراحی و توسعه: دکتر فاطمه زارعی
+                </p>
+                <p className="text-slate-600 text-sm">
+                    دانشیار دانشکده علوم پزشکی، دانشگاه تربیت مدرس
+                </p>
+                <div className="w-24 h-1 bg-[#800000] my-3 rounded-full"></div>
+                <p className="text-xs text-slate-500">
+                  &copy; {new Date().getFullYear()} اپلیکیشن تئوری در یک نگاه. تمامی حقوق مادی و معنوی این اثر محفوظ است.
+                </p>
+            </div>
+          </footer>
+        );
+
+        // Main App Component
+        function App() {
+          const [activeSection, setActiveSection] = useState('concepts');
+          const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+          const renderSection = () => {
+            switch (activeSection) {
+              case 'concepts': return <BasicConcepts />;
+              case 'exercises': return <InteractiveExercises />;
+              case 'terminology': return <Terminology />;
+              case 'resources': return <Resources />;
+              default: return <BasicConcepts />;
+            }
+          };
+
+          const toggleSidebar = () => setIsSidebarOpen(!isSidebarOpen);
+
+          return (
+            <div className="flex flex-col min-h-screen">
+              <div className="bg-blob blob-maroon"></div>
+              <div className="bg-blob blob-gray"></div>
+              
+              <Header appName="تئوری در یک نگاه" onToggleSidebar={toggleSidebar} />
+              <div className="flex flex-1">
+                <Sidebar activeSection={activeSection} setActiveSection={setActiveSection} isSidebarOpen={isSidebarOpen} setIsSidebarOpen={setIsSidebarOpen} />
+                <main className={`flex-1 p-4 md:p-8 transition-all duration-300 ease-in-out ${isSidebarOpen && window.innerWidth < 768 ? 'blur-sm' : ''} md:mr-72`}>
+                  {renderSection()}
+                  <Footer />
+                </main>
+              </div>
+            </div>
+          );
+        }
+
+        const container = document.getElementById('root');
+        const root = ReactDOM.createRoot(container);
+        root.render(<App />);
+    </script>
+</body>
+</html>
